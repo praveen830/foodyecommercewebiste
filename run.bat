@@ -1,0 +1,3 @@
+@echo off
+echo Starting Foody on Web Port 5000...
+flutter run -d chrome --web-port=5000
