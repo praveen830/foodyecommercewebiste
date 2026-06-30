@@ -5,9 +5,11 @@ import '../../../../core/theme/glassmorphism.dart';
 import '../providers/auth_provider.dart';
 import 'auth_background.dart';
 import 'auth_text_field.dart';
+import '../../../media/presentation/widgets/image_upload_widget.dart';
 
 class RegisterScreen extends ConsumerStatefulWidget {
-  const RegisterScreen({super.key});
+  final String? nextRoute;
+  const RegisterScreen({super.key, this.nextRoute});
 
   @override
   ConsumerState<RegisterScreen> createState() => _RegisterScreenState();
@@ -19,6 +21,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _passwordController = TextEditingController();
   final _confirmController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
+  String _selectedRole = 'User';
+  String? _uploadedPhotoUrl;
   bool _isLoading = false;
 
   Future<void> _register() async {
@@ -29,6 +33,13 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       );
       return;
     }
+    
+    if (_uploadedPhotoUrl == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please upload a profile photo first')),
+      );
+      return;
+    }
 
     setState(() => _isLoading = true);
     try {
@@ -36,14 +47,23 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       await repo.signUpWithEmail(
         _emailController.text.trim(),
         _passwordController.text.trim(),
+        _nameController.text.trim(),
+        _selectedRole,
+        photoUrl: _uploadedPhotoUrl,
       );
       // Wait a moment for auth state to update, then send verification
       await repo.sendEmailVerification();
       
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Verification email sent! Please check your inbox.')),
+          const SnackBar(content: Text('Registration successful! Verification email sent.')),
         );
+        if (widget.nextRoute != null) {
+          context.go(widget.nextRoute!);
+        } else {
+          // If no explicit route, GoRouter redirect will send to role-guard
+          context.go('/role-guard');
+        }
       }
     } catch (e) {
       if (mounted) {
@@ -66,7 +86,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 24.0),
               child: GlassmorphicContainer(
                 width: double.infinity,
-                height: 650,
+                height: 850,
                 child: Padding(
                   padding: const EdgeInsets.all(32.0),
                   child: Form(
@@ -105,7 +125,58 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                           obscureText: true,
                           validator: (v) => v!.isEmpty ? 'Confirm password' : null,
                         ),
-                        const SizedBox(height: 24),
+                        const SizedBox(height: 16),
+                        
+                        // Profile Image Upload
+                        const Text('Profile Photo (Required)', style: TextStyle(fontWeight: FontWeight.w500, color: Color(0xFF333333))),
+                        const SizedBox(height: 8),
+                        if (_uploadedPhotoUrl == null)
+                          ImageUploadWidget(
+                            onImageUploaded: (url) {
+                              setState(() => _uploadedPhotoUrl = url);
+                            },
+                          )
+                        else
+                          Stack(
+                            alignment: Alignment.topRight,
+                            children: [
+                              CircleAvatar(
+                                radius: 40,
+                                backgroundImage: NetworkImage(_uploadedPhotoUrl!),
+                              ),
+                              InkWell(
+                                onTap: () => setState(() => _uploadedPhotoUrl = null),
+                                child: const CircleAvatar(
+                                  radius: 12,
+                                  backgroundColor: Colors.red,
+                                  child: Icon(Icons.close, size: 16, color: Colors.white),
+                                ),
+                              ),
+                            ],
+                          ),
+                        const SizedBox(height: 16),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Text('Role: ', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                            Radio<String>(
+                              value: 'User',
+                              groupValue: _selectedRole,
+                              onChanged: (val) => setState(() => _selectedRole = val!),
+                              activeColor: const Color(0xFF0C4B82),
+                            ),
+                            const Text('User'),
+                            const SizedBox(width: 16),
+                            Radio<String>(
+                              value: 'Admin',
+                              groupValue: _selectedRole,
+                              onChanged: (val) => setState(() => _selectedRole = val!),
+                              activeColor: const Color(0xFF0C4B82),
+                            ),
+                            const Text('Admin'),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
                         SizedBox(
                           width: 200,
                           height: 50,

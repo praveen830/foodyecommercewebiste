@@ -8,7 +8,15 @@ import '../../features/auth/presentation/screens/login_screen.dart';
 import '../../features/auth/presentation/screens/register_screen.dart';
 import '../../features/auth/presentation/screens/forgot_password_screen.dart';
 import '../../features/auth/presentation/screens/email_verification_screen.dart';
-import '../../features/dashboard/presentation/screens/home_screen.dart';
+import '../../features/auth/presentation/screens/role_guard_screen.dart';
+import '../../features/auth/presentation/screens/admin_login_screen.dart';
+import '../../features/dashboard/presentation/screens/user_layout_screen.dart';
+import '../../features/admin/presentation/screens/admin_layout_screen.dart';
+import '../../features/profile/presentation/screens/edit_profile_screen.dart';
+import '../../features/profile/presentation/screens/addresses_screen.dart';
+import '../../features/profile/presentation/screens/favorites_screen.dart';
+import '../../features/profile/presentation/screens/order_history_screen.dart';
+import '../../features/profile/presentation/screens/settings_screen.dart';
 import '../../features/auth/presentation/providers/auth_provider.dart';
 
 // Helper to convert Firebase Auth stream to Listenable for GoRouter
@@ -44,11 +52,15 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/login',
-        builder: (context, state) => const LoginScreen(),
+        builder: (context, state) => LoginScreen(nextRoute: state.uri.queryParameters['next']),
+      ),
+      GoRoute(
+        path: '/admin-login',
+        builder: (context, state) => const AdminLoginScreen(),
       ),
       GoRoute(
         path: '/register',
-        builder: (context, state) => const RegisterScreen(),
+        builder: (context, state) => RegisterScreen(nextRoute: state.uri.queryParameters['next']),
       ),
       GoRoute(
         path: '/forgot-password',
@@ -59,8 +71,36 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const EmailVerificationScreen(),
       ),
       GoRoute(
+        path: '/role-guard',
+        builder: (context, state) => const RoleGuardScreen(),
+      ),
+      GoRoute(
         path: '/home',
-        builder: (context, state) => const HomeScreen(),
+        builder: (context, state) => const UserLayoutScreen(),
+      ),
+      GoRoute(
+        path: '/admin',
+        builder: (context, state) => const AdminLayoutScreen(),
+      ),
+      GoRoute(
+        path: '/profile/edit',
+        builder: (context, state) => const EditProfileScreen(),
+      ),
+      GoRoute(
+        path: '/profile/addresses',
+        builder: (context, state) => const AddressesScreen(),
+      ),
+      GoRoute(
+        path: '/profile/favorites',
+        builder: (context, state) => const FavoritesScreen(),
+      ),
+      GoRoute(
+        path: '/profile/orders',
+        builder: (context, state) => const OrderHistoryScreen(),
+      ),
+      GoRoute(
+        path: '/profile/settings',
+        builder: (context, state) => const SettingsScreen(),
       ),
     ],
     redirect: (context, state) {
@@ -72,19 +112,20 @@ final routerProvider = Provider<GoRouter>((ref) {
       final isSplashOrAnim = state.uri.path == '/splash' || state.uri.path == '/animation';
       if (isSplashOrAnim) return null;
 
-      final isAuthRoute = state.uri.path == '/login' || state.uri.path == '/register' || state.uri.path == '/forgot-password';
+      final isAuthRoute = state.uri.path == '/login' || state.uri.path == '/admin-login' || state.uri.path == '/register' || state.uri.path == '/forgot-password';
+
+      // Define routes that require authentication
+      final isProtectedRoute = state.uri.path.startsWith('/profile') || state.uri.path.startsWith('/admin') && state.uri.path != '/admin-login';
 
       if (user == null) {
-        return isAuthRoute ? null : '/login';
+        if (isProtectedRoute) {
+          return '/login?next=${state.uri.path}';
+        }
+        return null; // Guests can access /home, /cart, etc.
       }
 
-      // Temporarily bypass email verification during testing
-      // if (!user.emailVerified) {
-      //   return state.uri.path == '/verify-email' ? null : '/verify-email';
-      // }
-
       if (isAuthRoute || state.uri.path == '/verify-email') {
-        return '/home';
+        return '/role-guard';
       }
 
       return null;

@@ -1,8 +1,6 @@
-import 'dart:typed_data';
 import 'package:flutter/material.dart';
-import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart';
-import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart' show rootBundle;
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
 
 class MapboxWidget extends StatefulWidget {
   final double latitude;
@@ -21,48 +19,44 @@ class MapboxWidget extends StatefulWidget {
 }
 
 class _MapboxWidgetState extends State<MapboxWidget> {
-  MapboxMap? mapboxMap;
-  bool _isDragging = false;
+  final MapController _mapController = MapController();
+  late LatLng _currentLocation;
 
-  _onMapCreated(MapboxMap mapboxMap) {
-    this.mapboxMap = mapboxMap;
+  @override
+  void initState() {
+    super.initState();
+    _currentLocation = LatLng(widget.latitude, widget.longitude);
   }
 
-  _onCameraChangeListener(CameraChangedEventData eventData) async {
-    if (mapboxMap != null && widget.onMarkerDragged != null) {
-      final cameraState = await mapboxMap!.getCameraState();
-      widget.onMarkerDragged!(
-        cameraState.center.coordinates.lat.toDouble(),
-        cameraState.center.coordinates.lng.toDouble(),
-      );
+  void _onPositionChanged(MapPosition position, bool hasGesture) {
+    if (position.center != null) {
+      if (widget.onMarkerDragged != null) {
+        widget.onMarkerDragged!(
+          position.center!.latitude,
+          position.center!.longitude,
+        );
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    if (kIsWeb) {
-      return Container(
-        color: Colors.grey[200],
-        child: const Center(
-          child: Text(
-            'Mapbox Map View\n(Map rendered on Mobile Devices)',
-            textAlign: TextAlign.center,
-          ),
-        ),
-      );
-    }
-
     return Stack(
       alignment: Alignment.center,
       children: [
-        MapWidget(
-          key: const ValueKey('mapWidget'),
-          onMapCreated: _onMapCreated,
-          onCameraChangeListener: _onCameraChangeListener,
-          cameraOptions: CameraOptions(
-            center: Point(coordinates: Position(widget.longitude, widget.latitude)),
-            zoom: 14.0,
+        FlutterMap(
+          mapController: _mapController,
+          options: MapOptions(
+            initialCenter: _currentLocation,
+            initialZoom: 14.0,
+            onPositionChanged: _onPositionChanged,
           ),
+          children: [
+            TileLayer(
+              urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+              userAgentPackageName: 'com.foody.app',
+            ),
+          ],
         ),
         // A static marker in the center to indicate the current selected location
         const IgnorePointer(

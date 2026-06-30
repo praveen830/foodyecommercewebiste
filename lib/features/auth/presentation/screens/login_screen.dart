@@ -5,9 +5,11 @@ import '../../../../core/theme/glassmorphism.dart';
 import '../providers/auth_provider.dart';
 import 'auth_background.dart';
 import 'auth_text_field.dart';
+import '../../../../main.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
-  const LoginScreen({super.key});
+  final String? nextRoute;
+  const LoginScreen({super.key, this.nextRoute});
 
   @override
   ConsumerState<LoginScreen> createState() => _LoginScreenState();
@@ -27,14 +29,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       await ref.read(authRepositoryProvider).signInWithEmail(
         _emailController.text.trim(),
         _passwordController.text.trim(),
+        expectedRole: 'User',
       );
-      // GoRouter auth wrapper will automatically redirect if successful
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.toString())),
-        );
+      if (widget.nextRoute != null) {
+        if (mounted) context.go(widget.nextRoute!);
       }
+      // Else GoRouter auth wrapper will automatically redirect if successful
+    } catch (e) {
+      scaffoldMessengerKey.currentState?.showSnackBar(
+        SnackBar(content: Text(e.toString().replaceAll('Exception: ', ''))),
+      );
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -44,7 +48,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     setState(() => _isLoading = true);
     try {
       await ref.read(authRepositoryProvider).signInWithGoogle();
-      // GoRouter auth wrapper handles redirect
+      if (widget.nextRoute != null) {
+        if (mounted) context.go(widget.nextRoute!);
+      }
+      // Else GoRouter auth wrapper handles redirect
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -160,11 +167,18 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               tooltip: 'Continue with Google',
                             ),
                             TextButton(
-                              onPressed: () => context.push('/register'),
+                              onPressed: () {
+                                final path = widget.nextRoute != null ? '/register?next=${widget.nextRoute}' : '/register';
+                                context.push(path);
+                              },
                               child: const Text('Sign Up', style: TextStyle(color: Colors.black54)),
                             ),
                           ],
-                        )
+                        ),
+                        TextButton(
+                          onPressed: () => context.push('/admin-login'),
+                          child: const Text('Admin Login', style: TextStyle(color: Color(0xFF0C4B82), fontWeight: FontWeight.bold)),
+                        ),
                       ],
                     ),
                   ),

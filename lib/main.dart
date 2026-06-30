@@ -6,8 +6,6 @@ import 'config/api_config.dart';
 import 'core/theme/app_theme.dart';
 import 'core/routing/app_router.dart';
 
-import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart';
-
 import 'package:flutter/foundation.dart';
 
 void main() async {
@@ -15,9 +13,6 @@ void main() async {
   
   try {
     await dotenv.load(fileName: ".env");
-    if (!kIsWeb) {
-      MapboxOptions.setAccessToken(ApiConfig.mapboxAccessToken);
-    }
   } catch (e) {
     debugPrint("Failed to load .env file or mapbox token: $e");
   }
@@ -41,6 +36,8 @@ void main() async {
   runApp(const ProviderScope(child: MyApp()));
 }
 
+final GlobalKey<ScaffoldMessengerState> scaffoldMessengerKey = GlobalKey<ScaffoldMessengerState>();
+
 class MyApp extends ConsumerWidget {
   const MyApp({super.key});
 
@@ -49,6 +46,7 @@ class MyApp extends ConsumerWidget {
     final router = ref.watch(routerProvider);
 
     return MaterialApp.router(
+      scaffoldMessengerKey: scaffoldMessengerKey,
       title: 'Foody',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
