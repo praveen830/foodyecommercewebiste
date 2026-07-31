@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../../../core/theme/glassmorphism.dart';
+import 'package:go_router/go_router.dart';
 import '../providers/auth_provider.dart';
 import 'auth_background.dart';
 import 'auth_text_field.dart';
@@ -71,7 +71,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           child: SingleChildScrollView(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 24.0),
-              child: GlassmorphicContainer(
+              child: Container(
                 width: double.infinity,
                 height: 580,
                 child: Padding(
@@ -85,7 +85,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         const Icon(
                           Icons.person,
                           size: 64,
-                          color: Color(0xFF0C4B82),
+                          color: Colors.deepOrange,
                         ),
                         const SizedBox(height: 16),
                         
@@ -94,8 +94,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           'User Login',
                           style: TextStyle(
                             fontSize: 32,
-                            color: Color(0xFF333333),
-                            fontWeight: FontWeight.w300,
+                            color: Colors.black87,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: -0.5,
                           ),
                         ),
                         const SizedBox(height: 32),
@@ -122,7 +123,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             child: const Text(
                               'Forgot Password?',
                               style: TextStyle(
-                                color: Color(0xFF0C4B82),
+                                color: Colors.deepOrange,
                                 fontSize: 16,
                               ),
                             ),
@@ -136,10 +137,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           height: 50,
                           child: ElevatedButton(
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF0C4B82),
+                              backgroundColor: Colors.deepOrange,
                               foregroundColor: Colors.white,
                               shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(25),
+                                borderRadius: BorderRadius.circular(16),
                               ),
                             ),
                             onPressed: _isLoading ? null : _login,
@@ -174,10 +175,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               child: const Text('Sign Up', style: TextStyle(color: Colors.black54)),
                             ),
                           ],
-                        ),
-                        TextButton(
-                          onPressed: () => context.push('/admin-login'),
-                          child: const Text('Admin Login', style: TextStyle(color: Color(0xFF0C4B82), fontWeight: FontWeight.bold)),
                         ),
                       ],
                     ),

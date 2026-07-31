@@ -1,51 +1,114 @@
+import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/models/cart_item_model.dart';
 import '../../../admin/data/models/product_model.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../../../core/services/database_service.dart';
 
 class CartNotifier extends Notifier<List<CartItemModel>> {
-  @override
-  List<CartItemModel> build() => [];
+  StreamSubscription? _cartSub;
 
-  void addItem(ProductModel product) {
+  @override
+  List<CartItemModel> build() {
+    final user = ref.watch(currentUserProvider);
+    
+    // Cleanup previous sub if it exists
+    _cartSub?.cancel();
+    
+    if (user != null) {
+      // Sync with Firebase
+      final dbService = ref.watch(databaseServiceProvider);
+      _cartSub = dbService.getUserCart(user.uid).listen((items) {
+        Future.microtask(() => state = items);
+      });
+      return []; // Return empty initially, stream will populate it
+    } else {
+      // Return local state if existing, or empty if new
+      return [];
+    }
+  }
+
+  Future<void> addItem(ProductModel product) async {
+    final user = ref.read(currentUserProvider);
+    final dbService = ref.read(databaseServiceProvider);
+    
     final existingIndex = state.indexWhere((item) => item.product.id == product.id);
+    
     if (existingIndex >= 0) {
       // Increase quantity
       final existingItem = state[existingIndex];
       if (existingItem.quantity < product.stockQuantity) {
+        final updatedItem = existingItem.copyWith(quantity: existingItem.quantity + 1);
+        
+        // Optimistic update
         state = [
           ...state.sublist(0, existingIndex),
-          existingItem.copyWith(quantity: existingItem.quantity + 1),
+          updatedItem,
           ...state.sublist(existingIndex + 1),
         ];
+
+        if (user != null) {
+          dbService.updateCartItem(user.uid, updatedItem).catchError((e) {});
+        }
       }
     } else {
       // Add new
       if (product.stockQuantity > 0) {
-        state = [...state, CartItemModel(product: product, quantity: 1)];
+        final newItem = CartItemModel(product: product, quantity: 1);
+        
+        // Optimistic update
+        state = [...state, newItem];
+
+        if (user != null) {
+          dbService.updateCartItem(user.uid, newItem).catchError((e) {});
+        }
       }
     }
   }
 
-  void removeItem(String productId) {
+  Future<void> removeItem(String productId) async {
+    final user = ref.read(currentUserProvider);
+    final dbService = ref.read(databaseServiceProvider);
+    
     final existingIndex = state.indexWhere((item) => item.product.id == productId);
     if (existingIndex >= 0) {
       final existingItem = state[existingIndex];
       if (existingItem.quantity > 1) {
         // Decrease quantity
+        final updatedItem = existingItem.copyWith(quantity: existingItem.quantity - 1);
+        
+        // Optimistic update
         state = [
           ...state.sublist(0, existingIndex),
-          existingItem.copyWith(quantity: existingItem.quantity - 1),
+          updatedItem,
           ...state.sublist(existingIndex + 1),
         ];
+
+        if (user != null) {
+          dbService.updateCartItem(user.uid, updatedItem).catchError((e) {});
+        }
       } else {
         // Remove entirely
+        
+        // Optimistic update
         state = state.where((item) => item.product.id != productId).toList();
+
+        if (user != null) {
+          dbService.removeFromCart(user.uid, productId).catchError((e) {});
+        }
       }
     }
   }
 
-  void clearCart() {
+  Future<void> clearCart() async {
+    final user = ref.read(currentUserProvider);
+    
+    // Optimistic update
     state = [];
+
+    if (user != null) {
+      ref.read(databaseServiceProvider).clearCart(user.uid).catchError((e) {});
+    }
   }
 
   int get totalItems {

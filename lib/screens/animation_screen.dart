@@ -14,10 +14,9 @@ class _AnimationScreenState extends State<AnimationScreen> {
   @override
   void initState() {
     super.initState();
-    // Navigate to RoleGuardScreen after 3 seconds
     Timer(const Duration(seconds: 3), () {
       if (mounted) {
-        context.go('/role-guard');
+        context.go('/home');
       }
     });
   }

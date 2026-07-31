@@ -8,9 +8,12 @@ import '../../features/auth/presentation/screens/login_screen.dart';
 import '../../features/auth/presentation/screens/register_screen.dart';
 import '../../features/auth/presentation/screens/forgot_password_screen.dart';
 import '../../features/auth/presentation/screens/email_verification_screen.dart';
-import '../../features/auth/presentation/screens/role_guard_screen.dart';
 import '../../features/auth/presentation/screens/admin_login_screen.dart';
 import '../../features/dashboard/presentation/screens/user_layout_screen.dart';
+import '../../features/dashboard/presentation/screens/products_screen.dart';
+import '../../features/dashboard/presentation/screens/product_detail_screen.dart';
+import '../../features/dashboard/presentation/screens/search_screen.dart';
+import '../../features/dashboard/presentation/screens/categories_screen.dart';
 import '../../features/admin/presentation/screens/admin_layout_screen.dart';
 import '../../features/profile/presentation/screens/edit_profile_screen.dart';
 import '../../features/profile/presentation/screens/addresses_screen.dart';
@@ -18,29 +21,33 @@ import '../../features/profile/presentation/screens/favorites_screen.dart';
 import '../../features/profile/presentation/screens/order_history_screen.dart';
 import '../../features/profile/presentation/screens/settings_screen.dart';
 import '../../features/auth/presentation/providers/auth_provider.dart';
+import '../../features/cart/presentation/screens/checkout_screen.dart';
+import '../../features/cart/presentation/screens/order_success_screen.dart';
 
-// Helper to convert Firebase Auth stream to Listenable for GoRouter
-class GoRouterRefreshStream extends ChangeNotifier {
-  GoRouterRefreshStream(Stream<dynamic> stream) {
-    notifyListeners();
-    _subscription = stream.asBroadcastStream().listen(
-      (dynamic _) => notifyListeners(),
-    );
+import '../../main.dart'; // To access sharedPreferencesProvider
+
+class RouterNotifier extends ChangeNotifier {
+  RouterNotifier(this.ref) {
+    ref.listen(authStateProvider, (_, __) {
+      Future.microtask(() => notifyListeners());
+    });
+    ref.listen(userModelProvider, (_, __) {
+      Future.microtask(() => notifyListeners());
+    });
   }
-  late final _subscription;
-  @override
-  void dispose() {
-    _subscription.cancel();
-    super.dispose();
-  }
+  final Ref ref;
 }
 
+final routerNotifierProvider = Provider<RouterNotifier>((ref) => RouterNotifier(ref));
+
 final routerProvider = Provider<GoRouter>((ref) {
-  final authState = ref.watch(authStateProvider);
+  final notifier = ref.watch(routerNotifierProvider);
+  final prefs = ref.watch(sharedPreferencesProvider);
+  final hasSeenSplash = prefs.getBool('hasSeenSplash') ?? false;
 
   return GoRouter(
-    initialLocation: '/splash',
-    refreshListenable: GoRouterRefreshStream(FirebaseAuth.instance.authStateChanges()),
+    initialLocation: hasSeenSplash ? '/home' : '/splash',
+    refreshListenable: notifier,
     routes: [
       GoRoute(
         path: '/splash',
@@ -55,7 +62,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => LoginScreen(nextRoute: state.uri.queryParameters['next']),
       ),
       GoRoute(
-        path: '/admin-login',
+        path: '/admin/login',
         builder: (context, state) => const AdminLoginScreen(),
       ),
       GoRoute(
@@ -71,12 +78,35 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const EmailVerificationScreen(),
       ),
       GoRoute(
-        path: '/role-guard',
-        builder: (context, state) => const RoleGuardScreen(),
-      ),
-      GoRoute(
         path: '/home',
         builder: (context, state) => const UserLayoutScreen(),
+      ),
+      GoRoute(
+        path: '/checkout',
+        builder: (context, state) => const CheckoutScreen(),
+      ),
+      GoRoute(
+        path: '/order-success',
+        builder: (context, state) => const OrderSuccessScreen(),
+      ),
+      GoRoute(
+        path: '/search',
+        builder: (context, state) => const SearchScreen(),
+      ),
+      GoRoute(
+        path: '/categories',
+        builder: (context, state) => const CategoriesScreen(),
+      ),
+      GoRoute(
+        path: '/products',
+        builder: (context, state) => ProductsScreen(
+          categoryId: state.uri.queryParameters['categoryId'],
+          categoryName: state.uri.queryParameters['categoryName'],
+        ),
+      ),
+      GoRoute(
+        path: '/product-detail/:id',
+        builder: (context, state) => ProductDetailScreen(productId: state.pathParameters['id']!),
       ),
       GoRoute(
         path: '/admin',
@@ -104,28 +134,47 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
     ],
     redirect: (context, state) {
-      final user = ref.read(authStateProvider).value;
-      final isLoading = ref.read(authStateProvider).isLoading;
+      final authState = ref.read(authStateProvider);
+      final userModelAsync = ref.read(userModelProvider);
       
-      if (isLoading) return null;
+      if (authState.isLoading || userModelAsync.isLoading) return null;
+
+      final user = authState.value;
+      final userModel = userModelAsync.value;
 
       final isSplashOrAnim = state.uri.path == '/splash' || state.uri.path == '/animation';
       if (isSplashOrAnim) return null;
 
-      final isAuthRoute = state.uri.path == '/login' || state.uri.path == '/admin-login' || state.uri.path == '/register' || state.uri.path == '/forgot-password';
+      final isAuthRoute = state.uri.path == '/login' || state.uri.path == '/admin/login' || state.uri.path == '/register' || state.uri.path == '/forgot-password';
 
       // Define routes that require authentication
-      final isProtectedRoute = state.uri.path.startsWith('/profile') || state.uri.path.startsWith('/admin') && state.uri.path != '/admin-login';
+      final isProtectedRoute = state.uri.path.startsWith('/profile') || state.uri.path.startsWith('/checkout') || (state.uri.path.startsWith('/admin') && state.uri.path != '/admin/login');
 
       if (user == null) {
         if (isProtectedRoute) {
+          if (state.uri.path.startsWith('/admin')) {
+            return '/admin/login';
+          }
           return '/login?next=${state.uri.path}';
         }
         return null; // Guests can access /home, /cart, etc.
       }
 
-      if (isAuthRoute || state.uri.path == '/verify-email') {
-        return '/role-guard';
+      // Role Checks for Authenticated Users
+      if (userModel != null) {
+        final isAdmin = userModel.role == 'Admin';
+        
+        // Prevent Non-Admins from accessing /admin paths
+        if (state.uri.path.startsWith('/admin') && state.uri.path != '/admin/login') {
+          if (!isAdmin) {
+            return '/home';
+          }
+        }
+
+        // If they are on an Auth route but already logged in, send them to their dashboard
+        if (isAuthRoute || state.uri.path == '/verify-email') {
+          return isAdmin ? '/admin' : '/home';
+        }
       }
 
       return null;

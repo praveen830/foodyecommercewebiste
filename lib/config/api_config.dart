@@ -1,18 +1,17 @@
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
-/// Application API and Service Configurations for Foody
 class ApiConfig {
   // ---------------------------------------------------------
   // 1. FIREBASE CONFIGURATION
   // ---------------------------------------------------------
-  static String get firebaseApiKey => dotenv.env['FIREBASE_API_KEY'] ?? '';
-  static String get firebaseAuthDomain => dotenv.env['FIREBASE_AUTH_DOMAIN'] ?? '';
-  static String get firebaseDatabaseURL => dotenv.env['FIREBASE_DATABASE_URL'] ?? '';
-  static String get firebaseProjectId => dotenv.env['FIREBASE_PROJECT_ID'] ?? '';
-  static String get firebaseStorageBucket => dotenv.env['FIREBASE_STORAGE_BUCKET'] ?? '';
-  static String get firebaseMessagingSenderId => dotenv.env['FIREBASE_MESSAGING_SENDER_ID'] ?? '';
-  static String get firebaseAppId => dotenv.env['FIREBASE_APP_ID'] ?? '';
-  static String get firebaseWebClientId => dotenv.env['FIREBASE_WEB_CLIENT_ID'] ?? '';
+  static String get firebaseApiKey => "AIzaSyCG-9i-5YyXk2Dag0ow9XMVbcgyBuXNPP0";
+  static String get firebaseAuthDomain => "foodymelo.firebaseapp.com";
+  static String get firebaseDatabaseURL => "https://foodymelo-default-rtdb.firebaseio.com";
+  static String get firebaseProjectId => "foodymelo";
+  static String get firebaseStorageBucket => "foodymelo.firebasestorage.app";
+  static String get firebaseMessagingSenderId => "976254096";
+  static String get firebaseAppId => "1:976254096:web:e4992123789e25ce899415";
+  static String get firebaseWebClientId => "976254096-eaerob166bq5eb4hfgqlngmq22tu6fsh.apps.googleusercontent.com";
 
   static Map<String, String> get firebaseOptions => {
         'apiKey': firebaseApiKey,
@@ -27,14 +26,14 @@ class ApiConfig {
   // ---------------------------------------------------------
   // 2. CLOUDINARY CONFIGURATION
   // ---------------------------------------------------------
-  static String get cloudinaryCloudName => dotenv.env['CLOUDINARY_CLOUD_NAME'] ?? '';
-  static String get cloudinaryApiKey => dotenv.env['CLOUDINARY_API_KEY'] ?? '';
-  static String get cloudinaryApiSecret => dotenv.env['CLOUDINARY_API_SECRET'] ?? '';
-  static String get cloudinaryUploadPreset => dotenv.env['CLOUDINARY_UPLOAD_PRESET'] ?? 'ml_default';
-  static String get cloudinaryUrl => dotenv.env['CLOUDINARY_URL'] ?? '';
+  static String get cloudinaryCloudName => "dlyij8r4r";
+  static String get cloudinaryApiKey => "918182371849232";
+  static String get cloudinaryApiSecret => "PhR5tp2hTOF2FvYwNQq0qQGO0FI";
+  static String get cloudinaryUploadPreset => "ml_default";
+  static String get cloudinaryUrl => "cloudinary://918182371849232:PhR5tp2hTOF2FvYwNQq0qQGO0FI@dlyij8r4r";
 
   // ---------------------------------------------------------
   // 3. MAPBOX CONFIGURATION
   // ---------------------------------------------------------
-  static String get mapboxAccessToken => dotenv.env['MAPBOX_ACCESS_TOKEN'] ?? '';
+  static String get mapboxAccessToken => dotenv.env['MAPBOX_ACCESS_TOKEN'] ?? "";
 }

@@ -16,8 +16,8 @@ final currentUserProvider = Provider<User?>((ref) {
   return ref.watch(authStateProvider).value;
 });
 
-final userModelProvider = FutureProvider<UserModel?>((ref) async {
+final userModelProvider = StreamProvider<UserModel?>((ref) {
   final user = ref.watch(authStateProvider).value;
-  if (user == null) return null;
-  return await ref.watch(authRepositoryProvider).getUserData(user.uid);
+  if (user == null) return Stream.value(null);
+  return ref.watch(authRepositoryProvider).userDataStream(user.uid);
 });

@@ -15,12 +15,9 @@ class FavoritesScreen extends ConsumerWidget {
     final productsAsync = ref.watch(productsProvider);
 
     return Scaffold(
-      backgroundColor: Colors.grey.shade50,
       appBar: AppBar(
-        title: const Text('Favorites', style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
-        backgroundColor: Colors.white,
+        title: const Text('Favorites', style: TextStyle(fontWeight: FontWeight.bold)),
         elevation: 0,
-        iconTheme: const IconThemeData(color: Colors.black),
       ),
       body: favoriteIds.isEmpty
           ? Center(
@@ -51,7 +48,7 @@ class FavoritesScreen extends ConsumerWidget {
                     return Container(
                       margin: const EdgeInsets.only(bottom: 16),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: Theme.of(context).cardColor,
                         borderRadius: BorderRadius.circular(16),
                         boxShadow: [
                           BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 8, offset: const Offset(0, 2)),
@@ -93,7 +90,7 @@ class FavoritesScreen extends ConsumerWidget {
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
-                                  '\$${displayPrice.toStringAsFixed(2)}',
+                                  '₹${displayPrice.toStringAsFixed(2)}',
                                   style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
                                 ),
                                 const SizedBox(height: 8),
@@ -113,7 +110,7 @@ class FavoritesScreen extends ConsumerWidget {
                                             child: Container(
                                               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
                                               decoration: BoxDecoration(
-                                                color: Colors.white,
+                                                color: Theme.of(context).cardColor,
                                                 borderRadius: BorderRadius.circular(6),
                                                 border: Border.all(color: Colors.green),
                                               ),
@@ -123,7 +120,7 @@ class FavoritesScreen extends ConsumerWidget {
                                         : Container(
                                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                                             decoration: BoxDecoration(
-                                              color: Colors.white,
+                                              color: Theme.of(context).cardColor,
                                               borderRadius: BorderRadius.circular(6),
                                               border: Border.all(color: Colors.green),
                                             ),

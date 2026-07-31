@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../../../core/theme/glassmorphism.dart';
+import 'package:go_router/go_router.dart';
 import '../providers/auth_provider.dart';
 import 'auth_background.dart';
 import 'auth_text_field.dart';
@@ -30,7 +30,11 @@ class _AdminLoginScreenState extends ConsumerState<AdminLoginScreen> {
         _passwordController.text.trim(),
         expectedRole: 'Admin',
       );
-      // GoRouter auth wrapper will automatically redirect if successful
+      
+      // Fallback navigation in case GoRouter doesn't immediately redirect
+      if (mounted) {
+        context.go('/admin');
+      }
     } catch (e) {
       scaffoldMessengerKey.currentState?.showSnackBar(
         SnackBar(content: Text(e.toString().replaceAll('Exception: ', ''))),
@@ -48,7 +52,7 @@ class _AdminLoginScreenState extends ConsumerState<AdminLoginScreen> {
           child: SingleChildScrollView(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 24.0),
-              child: GlassmorphicContainer(
+              child: Container(
                 width: double.infinity,
                 height: 520,
                 child: Padding(
@@ -62,7 +66,7 @@ class _AdminLoginScreenState extends ConsumerState<AdminLoginScreen> {
                         const Icon(
                           Icons.admin_panel_settings,
                           size: 64,
-                          color: Color(0xFF0C4B82),
+                          color: Colors.deepOrange,
                         ),
                         const SizedBox(height: 16),
                         
@@ -71,8 +75,9 @@ class _AdminLoginScreenState extends ConsumerState<AdminLoginScreen> {
                           'Admin Login',
                           style: TextStyle(
                             fontSize: 32,
-                            color: Color(0xFF333333),
-                            fontWeight: FontWeight.w300,
+                            color: Colors.black87,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: -0.5,
                           ),
                         ),
                         const SizedBox(height: 32),
@@ -99,7 +104,7 @@ class _AdminLoginScreenState extends ConsumerState<AdminLoginScreen> {
                             child: const Text(
                               'Forgot Password?',
                               style: TextStyle(
-                                color: Color(0xFF0C4B82),
+                                color: Colors.deepOrange,
                                 fontSize: 16,
                               ),
                             ),
@@ -113,10 +118,10 @@ class _AdminLoginScreenState extends ConsumerState<AdminLoginScreen> {
                           height: 50,
                           child: ElevatedButton(
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF0C4B82),
+                              backgroundColor: Colors.deepOrange,
                               foregroundColor: Colors.white,
                               shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(25),
+                                borderRadius: BorderRadius.circular(16),
                               ),
                             ),
                             onPressed: _isLoading ? null : _login,
@@ -128,12 +133,6 @@ class _AdminLoginScreenState extends ConsumerState<AdminLoginScreen> {
                                   ),
                           ),
                         ),
-                        const SizedBox(height: 16),
-
-                        TextButton(
-                          onPressed: () => context.pop(),
-                          child: const Text('Back to User Login', style: TextStyle(color: Colors.black54)),
-                        )
                       ],
                     ),
                   ),

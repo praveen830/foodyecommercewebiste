@@ -97,6 +97,30 @@
       text-transform: uppercase;
     }
   </style>
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+  <script>
+    function openRazorpayCheckout(options, onSuccess, onFailure) {
+      options.handler = function(response) {
+        var paymentId = response.razorpay_payment_id || '';
+        var orderId = response.razorpay_order_id || '';
+        var signature = response.razorpay_signature || '';
+        onSuccess(paymentId, orderId, signature);
+      };
+      
+      options.modal = {
+        ondismiss: function() {
+          onFailure('Payment cancelled by user.');
+        }
+      };
+
+      var rzp = new Razorpay(options);
+      rzp.on('payment.failed', function (response){
+        var desc = (response.error && response.error.description) || 'Payment Failed';
+        onFailure(desc);
+      });
+      rzp.open();
+    }
+  </script>
 </head>
 <body>
   <div id="loading-container">

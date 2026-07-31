@@ -25,6 +25,8 @@ class _AdminCategoriesScreenState extends ConsumerState<AdminCategoriesScreen> {
   void _showAddEditDialog([CategoryModel? category]) {
     _nameController.text = category?.name ?? '';
     _selectedImage = null;
+    bool isUrlMode = false;
+    final urlController = TextEditingController(text: category?.imageUrl ?? '');
 
     showModalBottomSheet(
       context: context,
@@ -65,6 +67,43 @@ class _AdminCategoriesScreenState extends ConsumerState<AdminCategoriesScreen> {
                         validator: (v) => v!.isEmpty ? 'Required' : null,
                       ),
                       const SizedBox(height: 24),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          ChoiceChip(
+                            label: const Text('Local Image'),
+                            selected: !isUrlMode,
+                            onSelected: (val) {
+                              if (val) setStateDialog(() => isUrlMode = false);
+                            },
+                            selectedColor: Colors.deepOrange.withOpacity(0.2),
+                          ),
+                          const SizedBox(width: 16),
+                          ChoiceChip(
+                            label: const Text('Image URL'),
+                            selected: isUrlMode,
+                            onSelected: (val) {
+                              if (val) setStateDialog(() => isUrlMode = true);
+                            },
+                            selectedColor: Colors.deepOrange.withOpacity(0.2),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      if (isUrlMode)
+                        TextFormField(
+                          controller: urlController,
+                          decoration: InputDecoration(
+                            labelText: 'Image URL',
+                            hintText: 'https://example.com/image.jpg',
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                            filled: true,
+                            fillColor: Colors.grey.shade50,
+                            prefixIcon: const Icon(Icons.link),
+                          ),
+                          onChanged: (v) => setStateDialog(() {}),
+                        )
+                      else
                       Center(
                         child: Stack(
                           alignment: Alignment.bottomRight,
@@ -81,13 +120,18 @@ class _AdminCategoriesScreenState extends ConsumerState<AdminCategoriesScreen> {
                                 ],
                               ),
                               clipBehavior: Clip.antiAlias,
-                              child: _selectedImage != null
-                                  ? (kIsWeb
-                                      ? Image.network(_selectedImage!.path, fit: BoxFit.cover)
-                                      : Image.file(File(_selectedImage!.path), fit: BoxFit.cover))
-                                  : (category != null && category.imageUrl.isNotEmpty
-                                      ? CachedNetworkImage(imageUrl: category.imageUrl, fit: BoxFit.cover)
-                                      : Icon(Icons.fastfood_outlined, size: 48, color: Colors.grey.shade400)),
+                                  child: isUrlMode && urlController.text.isNotEmpty
+                                      ? Image.network(
+                                          urlController.text,
+                                          fit: BoxFit.cover,
+                                          errorBuilder: (context, error, stackTrace) => Icon(Icons.broken_image, size: 48, color: Colors.grey.shade400),
+                                        )                                : _selectedImage != null
+                                      ? (kIsWeb
+                                          ? Image.network(_selectedImage!.path, fit: BoxFit.cover)
+                                          : Image.file(File(_selectedImage!.path), fit: BoxFit.cover))
+                                      : (category != null && category.imageUrl.isNotEmpty
+                                          ? Image.network(category.imageUrl, fit: BoxFit.cover, errorBuilder: (c, e, s) => Icon(Icons.broken_image, size: 48, color: Colors.grey.shade400))
+                                          : Icon(Icons.fastfood_outlined, size: 48, color: Colors.grey.shade400)),
                             ),
                             Positioned(
                               bottom: 0,
@@ -113,13 +157,26 @@ class _AdminCategoriesScreenState extends ConsumerState<AdminCategoriesScreen> {
                           ],
                         ),
                       ),
-                      const SizedBox(height: 16),
-                      const Center(
-                        child: Text(
-                          'Category Icon/Image',
-                          style: TextStyle(color: Colors.black54, fontWeight: FontWeight.w500),
+                      if (isUrlMode)
+                        const Padding(
+                          padding: EdgeInsets.only(top: 16),
+                          child: Center(
+                            child: Text(
+                              'Image Preview',
+                              style: TextStyle(color: Colors.black54, fontWeight: FontWeight.w500),
+                            ),
+                          ),
+                        )
+                      else
+                        const Padding(
+                          padding: EdgeInsets.only(top: 16),
+                          child: Center(
+                            child: Text(
+                              'Category Icon/Image',
+                              style: TextStyle(color: Colors.black54, fontWeight: FontWeight.w500),
+                            ),
+                          ),
                         ),
-                      ),
                       const SizedBox(height: 32),
                       Row(
                         children: [
@@ -145,8 +202,8 @@ class _AdminCategoriesScreenState extends ConsumerState<AdminCategoriesScreen> {
                                   : () async {
                                       if (!_formKey.currentState!.validate()) return;
                                       
-                                      if (category == null && _selectedImage == null) {
-                                        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Please select an image')));
+                                      if (category == null && _selectedImage == null && (!isUrlMode || urlController.text.isEmpty)) {
+                                        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Please select an image or provide a URL')));
                                         return;
                                       }
 
@@ -154,7 +211,9 @@ class _AdminCategoriesScreenState extends ConsumerState<AdminCategoriesScreen> {
                                       
                                       try {
                                         String imageUrl = category?.imageUrl ?? '';
-                                        if (_selectedImage != null) {
+                                        if (isUrlMode && urlController.text.isNotEmpty) {
+                                          imageUrl = urlController.text.trim();
+                                        } else if (!isUrlMode && _selectedImage != null) {
                                           final cloud = CloudinaryService();
                                           final uploadedUrl = await cloud.uploadImage(_selectedImage!);
                                           if (uploadedUrl != null) imageUrl = uploadedUrl;
@@ -270,16 +329,25 @@ class _AdminCategoriesScreenState extends ConsumerState<AdminCategoriesScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Expanded(
-                        child: CachedNetworkImage(
-                          imageUrl: cat.imageUrl,
+                        child: Image.network(
+                          cat.imageUrl,
                           fit: BoxFit.cover,
-                          placeholder: (context, url) => Container(
-                            color: Colors.grey.shade100,
-                            child: const Center(child: CircularProgressIndicator(color: Colors.deepOrange)),
-                          ),
-                          errorWidget: (context, url, error) => Container(
+                          errorBuilder: (context, error, stackTrace) => Container(
                             color: Colors.grey.shade200,
-                            child: const Icon(Icons.broken_image, size: 40, color: Colors.grey),
+                            padding: const EdgeInsets.all(4),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                const Icon(Icons.broken_image, size: 24, color: Colors.grey),
+                                Text(
+                                  'URL: ${cat.imageUrl}\nErr: $error',
+                                  style: const TextStyle(fontSize: 8, color: Colors.red),
+                                  textAlign: TextAlign.center,
+                                  maxLines: 4,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),

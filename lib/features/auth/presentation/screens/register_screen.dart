@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../../../core/theme/glassmorphism.dart';
+import 'package:go_router/go_router.dart';
 import '../providers/auth_provider.dart';
 import 'auth_background.dart';
 import 'auth_text_field.dart';
@@ -61,8 +61,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         if (widget.nextRoute != null) {
           context.go(widget.nextRoute!);
         } else {
-          // If no explicit route, GoRouter redirect will send to role-guard
-          context.go('/role-guard');
+          // GoRouter will automatically redirect via authStateChanges
         }
       }
     } catch (e) {
@@ -84,7 +83,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           child: SingleChildScrollView(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 24.0),
-              child: GlassmorphicContainer(
+              child: Container(
                 width: double.infinity,
                 height: 850,
                 child: Padding(
@@ -98,8 +97,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                           'Create Account',
                           style: TextStyle(
                             fontSize: 32,
-                            color: Color(0xFF333333),
-                            fontWeight: FontWeight.w300,
+                            color: Colors.black87,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: -0.5,
                           ),
                         ),
                         const SizedBox(height: 32),
@@ -163,7 +163,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                               value: 'User',
                               groupValue: _selectedRole,
                               onChanged: (val) => setState(() => _selectedRole = val!),
-                              activeColor: const Color(0xFF0C4B82),
+                              activeColor: Colors.deepOrange,
                             ),
                             const Text('User'),
                             const SizedBox(width: 16),
@@ -171,7 +171,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                               value: 'Admin',
                               groupValue: _selectedRole,
                               onChanged: (val) => setState(() => _selectedRole = val!),
-                              activeColor: const Color(0xFF0C4B82),
+                              activeColor: Colors.deepOrange,
                             ),
                             const Text('Admin'),
                           ],
@@ -182,10 +182,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                           height: 50,
                           child: ElevatedButton(
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF0C4B82),
+                              backgroundColor: Colors.deepOrange,
                               foregroundColor: Colors.white,
                               shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(25),
+                                borderRadius: BorderRadius.circular(16),
                               ),
                             ),
                             onPressed: _isLoading ? null : _register,
@@ -200,7 +200,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                         const SizedBox(height: 16),
                         TextButton(
                           onPressed: () => context.pop(),
-                          child: const Text('Back to Login', style: TextStyle(color: Color(0xFF0C4B82))),
+                          child: const Text('Back to Login', style: TextStyle(color: Colors.deepOrange)),
                         ),
                       ],
                     ),

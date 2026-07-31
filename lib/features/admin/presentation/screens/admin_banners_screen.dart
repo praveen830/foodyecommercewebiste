@@ -25,6 +25,8 @@ class _AdminBannersScreenState extends ConsumerState<AdminBannersScreen> {
   void _showAddEditDialog([BannerModel? banner]) {
     _selectedImage = null;
     _isEnabled = banner?.isEnabled ?? true;
+    bool isUrlMode = false;
+    final urlController = TextEditingController(text: banner?.imageUrl ?? '');
 
     showModalBottomSheet(
       context: context,
@@ -51,30 +53,82 @@ class _AdminBannersScreenState extends ConsumerState<AdminBannersScreen> {
                         banner == null ? 'Add New Banner' : 'Edit Banner',
                         style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
                       ),
-                      const SizedBox(height: 24),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(12),
-                        child: _selectedImage != null
-                            ? (kIsWeb
-                                ? Image.network(_selectedImage!.path, height: 150, width: double.infinity, fit: BoxFit.cover)
-                                : Image.file(File(_selectedImage!.path), height: 150, width: double.infinity, fit: BoxFit.cover))
-                            : (banner != null && banner.imageUrl.isNotEmpty
-                                ? CachedNetworkImage(imageUrl: banner.imageUrl, height: 150, width: double.infinity, fit: BoxFit.cover)
-                                : Container(
-                                    height: 150,
-                                    width: double.infinity,
-                                    color: Colors.grey.shade100,
-                                    child: Column(
-                                      mainAxisAlignment: MainAxisAlignment.center,
-                                      children: [
-                                        Icon(Icons.image_outlined, size: 48, color: Colors.grey.shade400),
-                                        const SizedBox(height: 8),
-                                        Text('No image selected', style: TextStyle(color: Colors.grey.shade500)),
-                                      ],
-                                    ),
-                                  )),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          ChoiceChip(
+                            label: const Text('Local Image'),
+                            selected: !isUrlMode,
+                            onSelected: (val) {
+                              if (val) setStateDialog(() => isUrlMode = false);
+                            },
+                            selectedColor: Colors.deepOrange.withOpacity(0.2),
+                          ),
+                          const SizedBox(width: 16),
+                          ChoiceChip(
+                            label: const Text('Image URL'),
+                            selected: isUrlMode,
+                            onSelected: (val) {
+                              if (val) setStateDialog(() => isUrlMode = true);
+                            },
+                            selectedColor: Colors.deepOrange.withOpacity(0.2),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: 16),
+                      if (isUrlMode)
+                        TextFormField(
+                          controller: urlController,
+                          decoration: InputDecoration(
+                            labelText: 'Image URL',
+                            hintText: 'https://example.com/image.jpg',
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                            filled: true,
+                            fillColor: Colors.grey.shade50,
+                            prefixIcon: const Icon(Icons.link),
+                          ),
+                          onChanged: (v) => setStateDialog(() {}),
+                        ),
+                      const SizedBox(height: 16),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: isUrlMode && urlController.text.isNotEmpty
+                            ? CachedNetworkImage(
+                                imageUrl: urlController.text,
+                                height: 150,
+                                width: double.infinity,
+                                fit: BoxFit.cover,
+                                errorWidget: (context, url, error) => Container(
+                                  height: 150,
+                                  width: double.infinity,
+                                  color: Colors.grey.shade100,
+                                  child: Icon(Icons.broken_image, size: 48, color: Colors.grey.shade400),
+                                ),
+                              )
+                            : _selectedImage != null
+                                ? (kIsWeb
+                                    ? Image.network(_selectedImage!.path, height: 150, width: double.infinity, fit: BoxFit.cover)
+                                    : Image.file(File(_selectedImage!.path), height: 150, width: double.infinity, fit: BoxFit.cover))
+                                : (banner != null && banner.imageUrl.isNotEmpty
+                                    ? CachedNetworkImage(imageUrl: banner.imageUrl, height: 150, width: double.infinity, fit: BoxFit.cover)
+                                    : Container(
+                                        height: 150,
+                                        width: double.infinity,
+                                        color: Colors.grey.shade100,
+                                        child: Column(
+                                          mainAxisAlignment: MainAxisAlignment.center,
+                                          children: [
+                                            Icon(Icons.image_outlined, size: 48, color: Colors.grey.shade400),
+                                            const SizedBox(height: 8),
+                                            Text('No image selected', style: TextStyle(color: Colors.grey.shade500)),
+                                            const SizedBox(height: 4),
+                                            Text('Size must be 1920x1080 (16:9)', style: TextStyle(color: Colors.deepOrange, fontWeight: FontWeight.bold, fontSize: 12)),
+                                          ],
+                                        ),
+                                      )),
+                      ),
+                      const SizedBox(height: 16),
+                      if (!isUrlMode)
                       Center(
                         child: OutlinedButton.icon(
                           style: OutlinedButton.styleFrom(
@@ -130,8 +184,8 @@ class _AdminBannersScreenState extends ConsumerState<AdminBannersScreen> {
                               onPressed: _isLoading
                                   ? null
                                   : () async {
-                                      if (banner == null && _selectedImage == null) {
-                                        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Please select an image')));
+                                      if (banner == null && _selectedImage == null && (!isUrlMode || urlController.text.isEmpty)) {
+                                        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Please select an image or provide a URL')));
                                         return;
                                       }
 
@@ -139,7 +193,9 @@ class _AdminBannersScreenState extends ConsumerState<AdminBannersScreen> {
                                       
                                       try {
                                         String imageUrl = banner?.imageUrl ?? '';
-                                        if (_selectedImage != null) {
+                                        if (isUrlMode && urlController.text.isNotEmpty) {
+                                          imageUrl = urlController.text.trim();
+                                        } else if (!isUrlMode && _selectedImage != null) {
                                           final cloud = CloudinaryService();
                                           final uploadedUrl = await cloud.uploadImage(_selectedImage!);
                                           if (uploadedUrl != null) imageUrl = uploadedUrl;

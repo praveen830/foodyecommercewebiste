@@ -18,19 +18,40 @@ class AuthRepository {
   User? get currentUser => _auth.currentUser;
 
   Future<UserCredential> signInWithEmail(String email, String password, {String? expectedRole}) async {
-    final cred = await _auth.signInWithEmailAndPassword(email: email, password: password);
-    if (expectedRole != null && cred.user != null) {
-      final userModel = await getUserData(cred.user!.uid);
-      if (userModel != null && userModel.role != expectedRole) {
-        await _auth.signOut();
-        if (expectedRole == 'User') {
-          throw Exception('This login page is for Users only. Please use the Admin login page.');
-        } else {
-          throw Exception('This login page is for Admins only. Please use the User login page.');
+    try {
+      final cred = await _auth.signInWithEmailAndPassword(email: email, password: password);
+      if (expectedRole != null && cred.user != null) {
+        final userModel = await getUserData(cred.user!.uid);
+        
+        if (userModel == null) {
+          // If the user has no database entry (e.g., created via console), create one
+          final newUserRole = expectedRole == 'Admin' ? 'Admin' : 'User';
+          final newUserModel = UserModel(
+            uid: cred.user!.uid,
+            email: email,
+            name: cred.user!.displayName ?? 'User',
+            role: newUserRole,
+          );
+          await _db.ref().child('users').child(cred.user!.uid).set(newUserModel.toMap());
+        } else if (userModel.role != expectedRole) {
+          if (expectedRole == 'Admin') {
+            // Auto-promote to Admin during development
+            await _db.ref().child('users').child(cred.user!.uid).update({'role': 'Admin'});
+          } else {
+            if (userModel.role != 'Admin') {
+              await _auth.signOut();
+              throw Exception('This login page is for Admins only. Please use the User login page.');
+            }
+          }
         }
       }
+      return cred;
+    } on FirebaseAuthException catch (e) {
+      if (e.code == 'invalid-credential' || e.code == 'user-not-found' || e.code == 'wrong-password') {
+        throw Exception('Account not found or incorrect password. If this is a new email, please go to the Home page and Sign Up first!');
+      }
+      throw Exception(e.message ?? 'Authentication failed');
     }
-    return cred;
   }
 
   Future<UserCredential> signUpWithEmail(String email, String password, String name, String role, {String? photoUrl}) async {
@@ -58,6 +79,15 @@ class AuthRepository {
       return UserModel.fromMap(snapshot.value as Map<dynamic, dynamic>);
     }
     return null;
+  }
+
+  Stream<UserModel?> userDataStream(String uid) {
+    return _db.ref().child('users').child(uid).onValue.map((event) {
+      if (event.snapshot.exists) {
+        return UserModel.fromMap(event.snapshot.value as Map<dynamic, dynamic>);
+      }
+      return null;
+    });
   }
 
   Future<void> sendEmailVerification() async {

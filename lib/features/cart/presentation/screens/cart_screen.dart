@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:go_router/go_router.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../../../core/services/database_service.dart';
+import '../../../profile/data/models/order_model.dart';
 
 import '../providers/cart_provider.dart';
 
@@ -16,10 +18,8 @@ class CartScreen extends ConsumerWidget {
     final totalPrice = ref.read(cartProvider.notifier).totalPrice;
 
     return Scaffold(
-      backgroundColor: Colors.grey.shade50,
       appBar: AppBar(
-        title: const Text('Shopping Cart', style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
-        backgroundColor: Colors.white,
+        title: const Text('Shopping Cart', style: TextStyle(fontWeight: FontWeight.bold)),
         elevation: 0,
       ),
       body: cartItems.isEmpty
@@ -49,7 +49,7 @@ class CartScreen extends ConsumerWidget {
                         margin: const EdgeInsets.only(bottom: 16),
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: Theme.of(context).cardColor,
                           borderRadius: BorderRadius.circular(16),
                           boxShadow: [
                             BoxShadow(color: Colors.black.withOpacity(0.02), blurRadius: 8, offset: const Offset(0, 2)),
@@ -89,12 +89,12 @@ class CartScreen extends ConsumerWidget {
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
-                                    '\$${(item.totalPrice / item.quantity).toStringAsFixed(2)} x ${item.quantity}',
+                                    '₹${(item.totalPrice / item.quantity).toStringAsFixed(2)} x ${item.quantity}',
                                     style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
-                                    '\$${item.totalPrice.toStringAsFixed(2)}',
+                                    '₹${item.totalPrice.toStringAsFixed(2)}',
                                     style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.deepOrange),
                                   ),
                                 ],
@@ -105,7 +105,7 @@ class CartScreen extends ConsumerWidget {
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                               decoration: BoxDecoration(
-                                color: Colors.white,
+                                color: Theme.of(context).cardColor,
                                 borderRadius: BorderRadius.circular(6),
                                 border: Border.all(color: Colors.green),
                               ),
@@ -136,7 +136,7 @@ class CartScreen extends ConsumerWidget {
                 Container(
                   padding: const EdgeInsets.all(24),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: Theme.of(context).cardColor,
                     borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
                     boxShadow: [
                       BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10, offset: const Offset(0, -5)),
@@ -150,7 +150,7 @@ class CartScreen extends ConsumerWidget {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             const Text('Item Total', style: TextStyle(color: Colors.grey, fontSize: 16)),
-                            Text('\$${totalPrice.toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                            Text('₹${totalPrice.toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
                           ],
                         ),
                         const SizedBox(height: 8),
@@ -158,7 +158,7 @@ class CartScreen extends ConsumerWidget {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Text('Delivery Fee', style: TextStyle(color: Colors.grey, fontSize: 16)),
-                            Text('\$2.99', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                            Text('₹2.99', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
                           ],
                         ),
                         const Padding(
@@ -169,7 +169,7 @@ class CartScreen extends ConsumerWidget {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             const Text('Grand Total', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
-                            Text('\$${(totalPrice + 2.99).toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 20, color: Colors.deepOrange)),
+                            Text('₹${(totalPrice + 2.99).toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 20, color: Colors.deepOrange)),
                           ],
                         ),
                         const SizedBox(height: 24),
@@ -181,11 +181,9 @@ class CartScreen extends ConsumerWidget {
                               final user = ref.read(authStateProvider).value;
                               if (user == null) {
                                 ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Please log in or create an account to place your order.')));
-                                context.push('/login?next=/home');
+                                context.push('/login?next=/checkout');
                               } else {
-                                // For now just clear cart
-                                ref.read(cartProvider.notifier).clearCart();
-                                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Order placed successfully!')));
+                                context.push('/checkout');
                               }
                             },
                             style: ElevatedButton.styleFrom(

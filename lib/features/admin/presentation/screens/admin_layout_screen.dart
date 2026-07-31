@@ -10,6 +10,7 @@ import 'admin_settings_screen.dart';
 import 'admin_banners_screen.dart';
 import 'admin_hero_images_screen.dart';
 import 'admin_address_screen.dart';
+import 'admin_orders_screen.dart';
 
 class AdminLayoutScreen extends ConsumerStatefulWidget {
   const AdminLayoutScreen({super.key});
@@ -34,6 +35,7 @@ class _AdminLayoutScreenState extends ConsumerState<AdminLayoutScreen> {
     const AdminBannersScreen(),
     const AdminHeroImagesScreen(),
     const AdminAddressScreen(),
+    const AdminOrdersScreen(),
   ];
 
   final List<NavigationRailDestination> _destinations = const [
@@ -45,11 +47,14 @@ class _AdminLayoutScreenState extends ConsumerState<AdminLayoutScreen> {
     NavigationRailDestination(icon: Icon(Icons.image), label: Text('Banners')),
     NavigationRailDestination(icon: Icon(Icons.view_carousel), label: Text('Hero Images')),
     NavigationRailDestination(icon: Icon(Icons.map), label: Text('Store Address')),
+    NavigationRailDestination(icon: Icon(Icons.receipt_long), label: Text('Orders')),
   ];
 
   @override
   Widget build(BuildContext context) {
     final isDesktop = MediaQuery.of(context).size.width >= 800;
+    final user = ref.watch(currentUserProvider);
+    final userModel = ref.watch(userModelProvider).value;
 
     return Scaffold(
       appBar: isDesktop
@@ -68,10 +73,13 @@ class _AdminLayoutScreenState extends ConsumerState<AdminLayoutScreen> {
           : Drawer(
               child: Column(
                 children: [
-                  const UserAccountsDrawerHeader(
-                    accountName: Text('Admin'),
-                    accountEmail: Text('Store Management'),
-                    decoration: BoxDecoration(color: Colors.deepOrange),
+                  UserAccountsDrawerHeader(
+                    accountName: Text(userModel?.name ?? user?.displayName ?? 'Admin'),
+                    accountEmail: Text(user?.email ?? 'No email'),
+                    decoration: const BoxDecoration(color: Colors.deepOrange),
+                    currentAccountPicture: user?.photoURL != null
+                        ? CircleAvatar(backgroundImage: NetworkImage(user!.photoURL!))
+                        : const CircleAvatar(backgroundColor: Colors.white, child: Icon(Icons.person, color: Colors.deepOrange)),
                   ),
                   for (int i = 0; i < _destinations.length; i++)
                     ListTile(
